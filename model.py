@@ -17,8 +17,13 @@ def numerical_gradient(f, x, eps=1e-5):
 
     return grad
 
-# Step 2 - gradient_check (not yet solved)
-# TODO: implement
+# Step 2 - gradient_check
+def gradient_check(analytic_grad, numeric_grad, tol=1e-5):
+    denom = np.maximum(analytic_grad,np.maximum(numeric_grad,tol))
+    return (np.abs(
+        np.asarray(numeric_grad) - 
+        np.asarray(analytic_grad)
+        )/denom).max()
 
 # Step 3 - make_dense (not yet solved)
 # TODO: implement
