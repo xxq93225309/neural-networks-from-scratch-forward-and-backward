@@ -236,8 +236,49 @@ def forward_backward(model, loss_fn, x, y):
 
     return loss, param_grads
 
-# Step 9 - make_optimizer (not yet solved)
-# TODO: implement
+# Step 9 - make_optimizer
+def make_optimizer(params, lr=1e-2, kind='sgd'):
+    """Build an optimizer that updates params in place.
+
+    Inputs:
+      params: arrays, possibly nested in lists/dicts (or dict of arrays) to optimize
+      lr: float learning rate
+      kind: str algorithm name (e.g. 'sgd')
+
+    Returns:
+      dict with key 'step'. step(grads) applies one in-place update
+      using grads structured like params. Parameter shapes must stay
+      unchanged. Repeated steps must reduce a simple convex objective
+      within a modest fixed budget and keep values finite.
+    """
+    def update_inner(p, g):
+      assert type(p) == type(g), f"params type {type(p)}, grads type {type(g)}"
+
+      if type(p) == np.ndarray or type(p) == list:
+        assert len(p) == len(g), f"params len {len(p)}, grads len {len(g)}"
+        for i in range(len(p)):
+          p[i] = update_inner(p[i],g[i])
+        return p
+
+      elif type(p) == dict:
+        assert p.keys() == g.keys(), f"params keys {p.keys()}, grads keys {g.keys()}"
+        for k, v in p.items():
+          p[k] = update_inner(p[k],g[k])
+        return p
+
+      elif isinstance(p, (int, float)):
+        return p - lr * g
+
+      else:
+        raise ValueError(f'unrecognized params type {type(p)}')
+        
+
+    def step(grads):
+      update_inner(params, grads)
+
+    return {
+      'step': step,
+    }
 
 # Step 10 - train_step (not yet solved)
 # TODO: implement
