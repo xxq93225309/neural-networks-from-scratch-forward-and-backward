@@ -186,8 +186,6 @@ def make_sequential(layers):
       params: aggregated live view of all layer params, length len(layers),
         same order as layers (so in-place updates affect the model)
     """
-def make_sequential(layers):
-    """Compose protocol-honoring layers into one sequential model."""
 
     def forward(x):
         caches = []
