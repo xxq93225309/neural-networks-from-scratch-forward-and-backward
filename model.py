@@ -237,7 +237,7 @@ def forward_backward(model, loss_fn, x, y):
     return loss, param_grads
 
 # Step 9 - make_optimizer
-def make_optimizer(params, lr=1e-2, kind='sgd'):
+def make_optimizer(params, lr=1e-2, kind='sgd',l2_penalty = 0):
     """Build an optimizer that updates params in place.
 
     Inputs:
@@ -267,7 +267,7 @@ def make_optimizer(params, lr=1e-2, kind='sgd'):
         return p
 
       elif isinstance(p, (int, float)):
-        return p - lr * g
+        return p - lr * (g + l2_penalty * p)
 
       else:
         raise ValueError(f'unrecognized params type {type(p)}')
@@ -467,7 +467,9 @@ def improve_generalization(baseline_model_fn, x_train, y_train, x_val, y_val, se
     train(model, loss_fn, optimizer, x_train, y_train, epochs=epochs, batch_size=50, seed=seed)
     y_pred0 = np.argmax(model['forward'](x_val)[0],axis=1)
 
-    train(model, loss_fn, optimizer, x_train, y_train, epochs=epochs, batch_size=50, seed=seed)
+    train(model, loss_fn, make_optimizer(params = model['params'],
+      l2_penalty = 1e-4,
+    ), x_train, y_train, epochs=epochs, batch_size=50, seed=seed)
     y_pred1 = np.argmax(model['forward'](x_val)[0],axis=1)
 
     return {
