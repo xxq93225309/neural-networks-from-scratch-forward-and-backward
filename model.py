@@ -334,8 +334,116 @@ def train(model, loss_fn, optimizer, x, y, epochs, batch_size, seed=0):
 
     return history
 
-# Step 12 - design_network (not yet solved)
-# TODO: implement
+# Step 12 - design_network
+def make_data(input_dim=2, num_classes=2, seed=0, n_samples=1000):
+    """
+    Deterministic concentric hyperspherical shells.
+
+    Returns:
+        X: (n_samples, input_dim)
+        y: (n_samples,)
+    """
+    if input_dim < 2 or num_classes < 2:
+        raise ValueError("input_dim and num_classes must be >= 2")
+
+    noise = 0.1
+
+    # Distribute samples evenly across classes
+    y = np.arange(n_samples) % num_classes
+
+    # Deterministic directions using evenly spaced angles
+    t = np.arange(n_samples)[:, None] + 0.5
+    d = np.arange(input_dim)[None, :]
+
+    directions = np.cos(2 * np.pi * t * (d + 1) / n_samples)
+    directions /= np.linalg.norm(directions, axis=1, keepdims=True)
+
+    # Different radii for each class
+    radii = np.linspace(0.5, 2.0, num_classes)
+
+    # Deterministic radial variation to avoid identical samples
+    radial_noise = noise * np.sin(t[:, 0] * 2 * np.pi / 17)
+
+    r = radii[y] + radial_noise
+
+    X = directions * r[:, None]
+
+    # import matplotlib.pyplot as plt
+
+    # if input_dim == 2:
+    #     plt.scatter(X[:, 0], X[:, 1], c=y, cmap='viridis', s=15)
+    #     plt.xlabel('Feature 1')
+    #     plt.ylabel('Feature 2')
+
+    # elif input_dim == 3:
+    #     fig = plt.figure(figsize=(8, 6))
+    #     ax = fig.add_subplot(111, projection='3d')
+    #     ax.scatter(X[:, 0], X[:, 1], X[:, 2], c=y, cmap='viridis', s=15)
+    #     ax.set_xlabel('Feature 1')
+    #     ax.set_ylabel('Feature 2')
+    #     ax.set_zlabel('Feature 3')
+
+    # if input_dim <= 3:
+    #     plt.title(f'{num_classes} Classes in {input_dim}D')
+    #     plt.show()
+
+    return X.astype(float), y.astype(int)
+
+
+def design_network(input_dim, num_classes, seed=0):
+    """Design and train a net that solves a nonlinear classification task.
+
+    Inputs:
+      input_dim: int, feature dimension
+      num_classes: int, number of classes
+      seed: int, RNG seed for reproducibility
+
+    Returns:
+      model: trained sequential model (forward/backward/params)
+      metrics: dict with
+        'accuracy': float >= 0.90 on an evaluation set,
+        'x': np.ndarray (N, input_dim) eval features (N >= 50),
+        'y': np.ndarray (N,) integer eval labels.
+      The eval set (x, y) must not be linearly separable to high accuracy
+      (< 0.82 for a linear classifier), and the model's true accuracy on
+      it must match metrics['accuracy'] and be >= 0.90.
+    """
+    
+    middle_dim = 64
+    epochs = 500
+
+    X, y = make_data(input_dim, num_classes, seed)
+
+    model = make_sequential([
+      make_dense(input_dim, middle_dim, initialize_weights),
+      make_activation(kind='relu'),
+      make_dense(middle_dim, num_classes, initialize_weights),
+    ])
+    loss_fn = make_loss(kind='cross_entropy')
+    optimizer = make_optimizer(params = model['params']) 
+
+    from sklearn.model_selection import train_test_split
+    import numpy as np
+
+    # Train/test split
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y,
+        test_size=0.2,
+        random_state=seed,
+    )
+
+    train(model, loss_fn, optimizer, X_train, y_train, epochs=epochs, 
+      batch_size=50, seed=seed)
+
+    logits, _ = model['forward'](X_train)
+    y_pred = np.argmax(logits, axis=1)
+    from sklearn.metrics import accuracy_score
+
+    return model, {
+      'accuracy': accuracy_score(y_train, y_pred),
+      'x': X_train,
+      'y': y_train,
+    }
 
 # Step 13 - improve_generalization (not yet solved)
 # TODO: implement
