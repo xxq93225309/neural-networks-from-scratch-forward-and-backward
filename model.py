@@ -304,6 +304,7 @@ def train_step(model, loss_fn, optimizer, x_batch, y_batch):
 
 # Step 11 - train
 def train(model, loss_fn, optimizer, x, y, epochs, batch_size, seed=0):
+  
     """Run a deterministic minibatch training loop.
 
     Inputs:
@@ -321,6 +322,7 @@ def train(model, loss_fn, optimizer, x, y, epochs, batch_size, seed=0):
       train_step loss over minibatches in epoch t.
       Model parameters are updated in place; shapes unchanged.
     """
+    np.random.seed(seed)
     n = y.shape[0]
     history = []
     for e in range(epochs):
