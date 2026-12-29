@@ -86,20 +86,33 @@ def make_activation(kind='relu'):
     numerical_gradient / gradient_check.
     """
 
-    def forward(x):
-        return x.clip(0), {'x':x}
+    def forward(x, kind=kind):
+        if kind == 'relu':
+          y = x.clip(0)
+          cache = {'x': x}
+        elif kind == 'tanh':
+          y = np.tanh(x)
+          cache = {'x': x, 'y': y}
+        elif kind == 'sigmoid':
+          y = 1 / (1 + np.exp(-x))
+          cache = {'x': x, 'y': y}
+        return y, cache
 
-    def backward(dout, cache):
-        dx = np.where(cache['x'] > 0, dout, 0)
+    def backward(dout, cache, kind=kind):
+        if kind == 'relu':
+          dx = np.where(cache['x'] > 0, dout, 0)
+        elif kind == 'tanh':
+          dx = 1 - cache['y']**2
+        elif kind == 'sigmoid':
+          dx = cache['y'] * (1 - cache['y'])
         return dx, {}
 
-    if kind == 'relu':
+    if kind in ('relu','tanh','sigmoid'):
       return {
-                'params':{},
-        'forward':forward,
-        'backward':backward,
+        'params':{},
+        'forward':lambda x: forward(x, kind = kind),
+        'backward':lambda dout, cache: backward(dout, cache, kind = kind),
       }
-
     else:
       raise ValueError(f"Unsupported activation: {kind}")
 
