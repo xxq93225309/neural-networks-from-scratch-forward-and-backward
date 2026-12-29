@@ -158,7 +158,9 @@ def make_loss(kind='cross_entropy'):
       Y = np.eye(C)[labels]
       x = logits - logits.max(axis=1,keepdims=True)
       pred = softmax(x)
-      loss = (-Y * (x - np.log(np.exp(x).sum(axis=1, keepdims = True)))).sum(axis=1).mean(axis = 0)
+      loss = (
+        -Y * (x - np.log(np.exp(x).sum(axis=1, keepdims = True)))
+      ).sum(axis=1).mean(axis = 0)
       d_logits = (pred - Y) / N
 
       return (loss, d_logits)
@@ -445,6 +447,33 @@ def design_network(input_dim, num_classes, seed=0):
       'y': y_train,
     }
 
-# Step 13 - improve_generalization (not yet solved)
-# TODO: implement
+# Step 13 - improve_generalization
+from sklearn.metrics import accuracy_score
+
+def improve_generalization(baseline_model_fn, x_train, y_train, x_val, y_val, seed=0):
+    epochs = 500
+    middle_dim = 64
+    input_dim = x_train.shape[1]
+    num_classes = np.unique(np.concat([y_train, y_val])).size
+
+    model = make_sequential([
+      make_dense(input_dim, middle_dim, initialize_weights),
+      make_activation(kind='relu'),
+      make_dense(middle_dim, num_classes, initialize_weights),
+    ])
+    loss_fn = make_loss(kind='cross_entropy')
+    optimizer = make_optimizer(params = model['params']) 
+
+    train(model, loss_fn, optimizer, x_train, y_train, epochs=epochs, batch_size=50, seed=seed)
+    y_pred0 = np.argmax(model['forward'](x_val)[0],axis=1)
+
+    train(model, loss_fn, optimizer, x_train, y_train, epochs=epochs, batch_size=50, seed=seed)
+    y_pred1 = np.argmax(model['forward'](x_val)[0],axis=1)
+
+    return {
+        'val_accuracy': accuracy_score(y_val, y_pred1), # float accuracy of the improved model on x_val/y_val
+        'baseline_val_accuracy': accuracy_score(y_val, y_pred0), # float val accuracy of plain unregularized SGD
+        'predictions': y_pred1, # np.ndarray shape (N_val,) int preds from improved model
+        'model': model, # the trained improved model
+    }
 
